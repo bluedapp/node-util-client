@@ -1,6 +1,6 @@
 {
   "name": "@blued-core/redis-client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "",
   "main": "dist/index.js",
   "scripts": {
@@ -16,7 +16,7 @@
   "license": "ISC",
   "dependencies": {
     "@blued-core/client": "^0.1.1",
-    "redis": "^2.8.0",
+    "redis": "3.1.2",
     "redis-commands": "^1.4.0"
   },
   "devDependencies": {
