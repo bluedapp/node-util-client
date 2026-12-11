@@ -12,10 +12,12 @@ async function availablePort (): Promise<number> {
   return address.port
 }
 
+const username = 'acl-user'
 const password = 'test-password:@/123'
-const modes = [
+const modes: Array<{ name: string; credentials: Partial<RedisConfInstance> }> = [
   { name: 'no authentication', credentials: {} },
   { name: 'password only', credentials: { password } },
+  { name: 'username and password', credentials: { username, password } },
 ]
 
 modes.forEach(({ name, credentials }) => {
@@ -50,7 +52,14 @@ modes.forEach(({ name, credentials }) => {
       })
       server.stdin!.end(`${[
         'bind 127.0.0.1', `port ${port}`, 'save ""', 'appendonly no',
-        ...(credentials.password ? [`requirepass ${JSON.stringify(credentials.password)}`] : []),
+        ...(credentials.username && credentials.password
+          ? [
+            'user default off',
+            `user ${credentials.username} on >${JSON.stringify(credentials.password)} ~* &* +@all`,
+          ]
+          : credentials.password
+            ? [`requirepass ${JSON.stringify(credentials.password)}`]
+            : []),
       ].join('\n')}\n`)
       await ready
     })
@@ -114,6 +123,15 @@ modes.forEach(({ name, credentials }) => {
       it('rejects an incorrect password', async () => {
         await client.quit()
         client = buildClient({ ...config, password: 'wrong-password' })
+        const error = await new Promise<Error>(resolve => client.on('error', resolve))
+        expect(error.message).contain('WRONGPASS')
+      })
+    }
+
+    if (credentials.username) {
+      it('rejects an incorrect username', async () => {
+        await client.quit()
+        client = buildClient({ ...config, username: 'wrong-user' })
         const error = await new Promise<Error>(resolve => client.on('error', resolve))
         expect(error.message).contain('WRONGPASS')
       })

@@ -7,12 +7,13 @@ import { RedisPromisifyClient } from './types/redis-fixer'
 export interface RedisConfInstance {
   host: string
   port: string | number
+  username?: string
   password?: string
 }
 
 export default class RedisClient extends Client<RedisPromisifyClient, RedisConfInstance> {
   buildClient (key: string) {
-    const { host, port, password } = this.conf.get(key)
+    const { host, port, username, password } = this.conf.get(key)
 
     // 增加回调方法
     let cb = () => {}
@@ -20,7 +21,7 @@ export default class RedisClient extends Client<RedisPromisifyClient, RedisConfI
       ({ cb } = this.option)
     }
 
-    const client = createRedisClient(host, Number(port), cb, password)
+    const client = createRedisClient(host, Number(port), cb, password, username)
 
     return {
       client,
@@ -37,8 +38,12 @@ export default class RedisClient extends Client<RedisPromisifyClient, RedisConfI
  * @param {number} port 创建链接的端口
  * @return {RedisClient}
  */
-function createRedisClient (host: string, port = 6379, cb: Function, password?: string) {
-  const redisClient = redis.createClient(port, host, { password })
+function createRedisClient (host: string, port = 6379, cb: Function, password?: string, username?: string) {
+  const options: redis.ClientOpts & { user?: string } = { password }
+  if (username) {
+    options.user = username
+  }
+  const redisClient = redis.createClient(port, host, options)
 
   // build promisify methods
   const redisPromisifyClient = build(redisClient, cb)

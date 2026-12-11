@@ -36,40 +36,22 @@ async function main () {
 main()
 ```
 
-## 密码连接
+## 认证连接
 
-`conf.get(key)` 支持返回 `{ host, port, password? }`，不传 `password` 时为无认证连接。
+`conf.get(key)` 支持返回 `{ host, port, username?, password? }`，不传 `password` 时为无认证连接；同时传 `username` 和 `password` 时使用 Redis 6+ ACL 认证（`AUTH <username> <password>`）。
 
-使用 Qconf 时，在地址节点同级新增 `<name>_password` 节点存放密码（`@blued-core/redis-conf@0.1.2` 仅读取地址，需按下方方式补充读取密码）：
+搭配 `@blued-core/redis-conf@0.1.4+` 使用时，只需在 Qconf 地址节点同级新增 `<name>_password` 节点，无需改动业务代码：
 
 ```text
 /blued/backend/umem
 ├── live
 │   └── 10.99.0.13:6379
-└── live_password          # 节点值直接填密码
+└── live_password          # 支持 username@password 或纯 password
 ```
 
-```typescript
-import { Qconf } from '@blued-core/qconf'
-import RedisClient from '@blued-core/redis-client'
-
-const redisPaths: Record<string, string> = {
-  live: '/blued/backend/umem/live',
-}
-const qconf = new Qconf(redisPaths)
-const redisConf = {
-  configs: redisPaths,
-  get: (key: string) => ({
-    ...qconf.getRedisConf(key),
-    password: qconf.getQconfConf(`${redisPaths[key]}_password`) || undefined,
-  }),
-}
-
-const redisClient = new RedisClient(redisConf, new Map())
-// redisClient.getClient('live')
-```
-
-密码节点不存在或为空时不传密码，后续新增或修改会在连接刷新时生效。
+- 节点值为 `username@password` 时，按首个 `@` 拆分为 `username` 和 `password`。
+- 节点值不含 `@` 时，按纯密码处理；节点不存在或为空时不传认证信息，后续变更会在连接刷新时生效。
+- 如使用自定义配置对象，让 `get(key)` 返回 `{ host, port, username?, password? }` 即可。
 
 ## 测试
 
